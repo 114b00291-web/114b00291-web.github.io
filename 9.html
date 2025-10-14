@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>狗狗專屬助理 AI - 擴充版</title>
+<style>
+body { font-family:"Noto Sans TC", sans-serif; background:#fff7f0; margin:0; display:flex; flex-direction:column; align-items:center; }
+h1 { color:#ff914d; margin-top:20px; }
+h3 { color:#666; margin-top:-5px; }
+.chatbox { width:90%; max-width:500px; height:65vh; background:#fff; border-radius:20px; box-shadow:0 4px 10px rgba(0,0,0,0.1); padding:15px; overflow-y:auto; margin:20px 0; }
+.message { padding:10px 15px; border-radius:15px; margin:10px 0; line-height:1.6; animation: fadeIn 0.4s ease; }
+.user { background:#ffe0b2; text-align:right; }
+.bot { background:#f8f9fa; border:1px solid #eee; }
+@keyframes fadeIn { from {opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
+.input-area { width:90%; max-width:500px; display:flex; gap:10px; }
+input { flex:1; padding:10px; border-radius:10px; border:1px solid #ccc; font-size:16px; }
+button { background:#ff914d; color:white; border:none; border-radius:10px; padding:10px 15px; cursor:pointer; transition:0.3s; }
+button:hover { background:#ff7b00; }
+.footer { color:#aaa; font-size:12px; margin-bottom:15px; }
+</style>
+</head>
+<body>
+
+<h1>🐶 狗狗專屬助理 AI - 擴充版</h1>
+<h3>問我狗狗問題，我會回答並說明原因</h3>
+
+<div class="chatbox" id="chatbox">
+  <div class="message bot">嗨～我是狗狗專屬助理！🐾 想問我任何關於狗狗的問題，我會告訴你建議並說明原因。</div>
+</div>
+
+<div class="input-area">
+  <input type="text" id="userInput" placeholder="輸入你的問題..." onkeydown="if(event.key==='Enter'){sendMessage()}">
+  <button onclick="sendMessage()">送出</button>
+</div>
+
+<div class="footer">© 2025 狗狗專屬助理 AI</div>
+
+<script>
+const chatbox = document.getElementById("chatbox");
+
+// ===== 擴充狗狗知識庫，增加同義詞與相關詞 =====
+const dogKnowledge = [
+  {
+    keywords:["環境","準備","空間","狗床","碗","玩具","便墊","安全","電線","危險"],
+    text:"狗狗需要活動空間，尤其是中大型犬。提供狗床、碗、玩具、便墊等基本用品。避免放置危險物品（電線、清潔劑、尖銳物）。",
+    reason:"安全舒適的環境能減少意外與焦慮，有助於身心健康。"
+  },
+  {
+    keywords:["飲食","飼料","食物","水","乾淨水","喝水","營養","年齡","體型"],
+    text:"飼料選擇依年齡與體型（幼犬、成犬、老犬）。每天提供乾淨飲水。",
+    reason:"不同年齡及體型的狗狗營養需求不同，乾淨水能避免脫水與疾病。"
+  },
+  {
+    keywords:["禁忌","巧克力","葡萄","洋蔥","蒜頭","咖啡","骨頭","毒"],
+    text:"不可吃巧克力、葡萄、洋蔥、蒜頭、咖啡因、骨頭。",
+    reason:"這些食物對狗狗有毒或容易造成消化道受傷。"
+  },
+  {
+    keywords:["健康","疫苗","施打","除蟲","除蚤","狂犬病","八合一"],
+    text:"每年施打疫苗（狂犬病、八合一等），定期除蚤除蟲。",
+    reason:"疫苗與除蟲可預防常見傳染病與寄生蟲，保護狗狗健康。"
+  },
+  {
+    keywords:["洗澡","沐浴","清潔","洗毛","指甲","耳朵","清理","修剪"],
+    text:"一般狗狗2～4週洗一次澡（依狗種和氣候調整）。修剪指甲與清理耳朵。",
+    reason:"適當洗澡與清潔可維持毛皮健康，避免感染與皮膚問題。"
+  },
+  {
+    keywords:["行為","訓練","社會化","坐下","不可以","過來","獎勵","零食","讚美"],
+    text:"早期社會化（接觸人、狗、環境）。教導基本口令：坐下、不可以、過來。使用正向獎勵法（讚美、零食獎勵）。",
+    reason:"行為訓練有助於建立規矩與良好習慣，正向獎勵能增加學習動機。"
+  },
+  {
+    keywords:["運動","散步","跑步","玩球","活動","跑","走路","遊戲"],
+    text:"狗狗每天需要適量運動，例如散步、跑步或玩球。",
+    reason:"運動可維持體重、增強肌肉、消耗精力，減少破壞行為。"
+  },
+  {
+    keywords:["牙齒","刷牙","潔牙","口腔","牙周病"],
+    text:"定期刷牙或提供潔牙玩具。",
+    reason:"維持口腔健康，防止牙周病與口臭。"
+  },
+  {
+    keywords:["壓力","情緒","焦慮","孤單","吠叫"],
+    text:"狗狗可能因環境變化、孤單或噪音感到壓力。",
+    reason:"理解狗狗情緒有助於適時安撫，避免行為問題。"
+  }
+];
+
+// ===== 對話功能 =====
+function appendMessage(role, content){
+  const msg = document.createElement("div");
+  msg.className = `message ${role}`;
+  msg.textContent = content;
+  chatbox.appendChild(msg);
+  chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+function sendMessage(){
+  const input = document.getElementById("userInput");
+  const text = input.value.trim();
+  if(!text) return;
+  appendMessage("user", text);
+  input.value = "";
+
+  setTimeout(() => {
+    const reply = getDogAnswer(text);
+    appendMessage("bot", reply);
+  }, 300);
+}
+
+// ===== 問答邏輯 =====
+function getDogAnswer(input){
+  input = input.toLowerCase();
+  // 精準匹配
+  for(let item of dogKnowledge){
+    if(item.keywords.every(k => input.includes(k))){
+      return `${item.text}\n\n原因: ${item.reason}`;
+    }
+  }
+  // 模糊匹配
+  for(let item of dogKnowledge){
+    for(let k of item.keywords){
+      if(input.includes(k)){
+        return `${item.text}\n\n原因: ${item.reason}`;
+      }
+    }
+  }
+  return "這個問題我還在學習中，但一般建議可以提供安全環境、適當運動與均衡飲食。🐾";
+}
+</script>
+
+</body>
+</html>
